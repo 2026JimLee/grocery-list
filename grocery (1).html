@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Grocery List</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+  background: #1a1c22;
+  color: #e8eaed;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+header {
+  padding: 18px 20px 6px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 30px;
+  letter-spacing: -0.4px;
+  background: #22252c;
+  border-bottom: 1px solid #2a2d35;
+}
+.top-controls {
+  background: #22252c;
+  padding: 12px 16px 16px;
+  border-bottom: 1px solid #2a2d35;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.slider-wrap {
+  flex: 1;
+  position: relative;
+  height: 52px;
+}
+.slider {
+  width: 100%;
+  height: 52px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: #2e323a;
+  border-radius: 26px;
+  outline: none;
+  border: 1px solid #3a3f4a;
+  box-shadow: inset 0 2px 8px rgba(0,0,0,0.4);
+}
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #4a90e2 0%, #2a6fc0 100%);
+  box-shadow: 0 4px 14px rgba(42,111,192,0.5), inset 0 1px 1px rgba(255,255,255,0.3);
+  border: 1px solid #5aa0f0;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.18s ease;
+}
+.slider::-webkit-slider-thumb:active { transform: scale(0.94); }
+.slider-label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  pointer-events: none;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+  transition: opacity 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.btn {
+  background: linear-gradient(180deg, #4a90e2 0%, #2a6fc0 100%);
+  color: #fff;
+  border: none;
+  border-radius: 14px;
+  padding: 14px 22px;
+  font-size: 17px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(42,111,192,0.4);
+  min-width: 90px;
+  height: 52px;
+  transition: transform 0.18s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.18s ease;
+}
+.btn:active { transform: scale(0.95); }
+.btn.secondary {
+  background: linear-gradient(180deg, #e05a5a 0%, #c04040 100%);
+  box-shadow: 0 4px 14px rgba(192,64,64,0.4);
+}
+#list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 16px 40px;
+  -webkit-overflow-scrolling: touch;
+}
+.item-wrap {
+  position: relative;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  overflow: hidden;
+  animation: itemIn 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+  will-change: transform, opacity;
+  transform: translateZ(0);
+}
+@keyframes itemIn {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.item-bg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  font-weight: 600;
+  font-size: 15px;
+  color: #fff;
+  border-radius: 14px;
+  opacity: 0;
+  transition: opacity 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.item-bg.left { background: #c04040; justify-content: flex-start; }
+.item-bg.right { background: #2a6fc0; justify-content: flex-end; }
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 16px 18px;
+  background: #2a2e36;
+  border-radius: 14px;
+  min-height: 64px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  transition: transform 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+              background 0.25s ease,
+              border-color 0.25s ease,
+              box-shadow 0.25s ease,
+              opacity 0.25s ease;
+  touch-action: pan-y;
+  z-index: 1;
+  border: 1px solid #353a44;
+  will-change: transform, opacity;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+.item.selected {
+  background: #1e3a2f;
+  border-color: #34c759;
+  box-shadow: 0 0 0 1px #34c759, 0 2px 10px rgba(52,199,89,0.25);
+}
+.item.collected {
+  opacity: 0.5;
+  text-decoration: line-through;
+  transition: opacity 0.25s ease, text-decoration 0.2s ease;
+}
+.item-name { flex: 1; font-size: 20px; font-weight: 500; }
+.item-aisle { color: #a0a5b0; font-size: 17px; font-weight: 500; margin-left: 12px; }
+.empty {
+  text-align: center;
+  color: #8a9099;
+  padding: 60px 20px;
+  font-size: 18px;
+}
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  opacity: 0;
+  transition: opacity 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.modal.show {
+  display: flex;
+  opacity: 1;
+}
+.modal-content {
+  background: #2a2e36;
+  border-radius: 18px;
+  padding: 22px;
+  width: 88%;
+  max-width: 360px;
+  box-shadow: 0 16px 50px rgba(0,0,0,0.5);
+  border: 1px solid #3a3f4a;
+  transform: scale(0.96) translateZ(0);
+  transition: transform 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+.modal.show .modal-content {
+  transform: scale(1);
+}
+.modal h3 { font-size: 20px; margin-bottom: 12px; text-align: center; color: #e8eaed; }
+.modal input {
+  width: 100%;
+  padding: 14px 16px;
+  margin: 8px 0;
+  border: 1px solid #3a3f4a;
+  border-radius: 10px;
+  font-size: 17px;
+  background: #22252c;
+  color: #e8eaed;
+}
+.modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+.modal-actions button { flex: 1; }
+</style>
+</head>
+<body>
+<header>Grocery List</header>
+<div class="top-controls">
+  <div class="slider-wrap">
+    <input type="range" class="slider" id="modeSlider" min="0" max="100" step="1" value="0">
+    <div class="slider-label" id="sliderLabel">Make List</div>
+  </div>
+  <button class="btn" id="addBtn">Add</button>
+  <button class="btn secondary" id="clearStoreBtn" style="display:none;">Clear</button>
+</div>
+<div id="list"></div>
+
+<div class="modal" id="addModal">
+  <div class="modal-content">
+    <h3>Add Item</h3>
+    <input id="nameInput" placeholder="Item name" autocomplete="off">
+    <input id="aisleInput" placeholder="Aisle number" inputmode="numeric">
+    <div class="modal-actions">
+      <button class="btn secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="saveItem()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="editModal">
+  <div class="modal-content">
+    <h3>Edit Item</h3>
+    <input id="editName" placeholder="Item name">
+    <input id="editAisle" placeholder="Aisle number" inputmode="numeric">
+    <div class="modal-actions">
+      <button class="btn secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="updateItem()">Update</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let items = JSON.parse(localStorage.getItem('groceryItems') || '[]');
+let mode = 0;
+let editingId = null;
+
+function save() { localStorage.setItem('groceryItems', JSON.stringify(items)); }
+
+function sortItems() {
+  if (mode === 0) {
+    items.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+  } else {
+    items.sort((a, b) => {
+      const ai = parseFloat(a.aisle) || 9999;
+      const bi = parseFloat(b.aisle) || 9999;
+      return ai - bi || a.name.localeCompare(b.name);
+    });
+  }
+}
+
+function updateSliderLabel(val) {
+  const label = document.getElementById('sliderLabel');
+  const t = val / 100;
+  if (t < 0.5) {
+    label.textContent = 'Make List';
+    label.style.opacity = 1 - t * 1.8;
+  } else {
+    label.textContent = 'In Store';
+    label.style.opacity = (t - 0.5) * 2;
+  }
+  if (label.style.opacity < 0.15) label.style.opacity = 0.15;
+}
+
+function render() {
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+  const visible = mode === 0 ? items : items.filter(i => i.selected && !i.removed);
+
+  document.getElementById('addBtn').style.display = mode === 0 ? 'block' : 'none';
+  document.getElementById('clearStoreBtn').style.display = mode === 1 ? 'block' : 'none';
+
+  if (visible.length === 0) {
+    list.innerHTML = `<div class="empty">${mode === 0 ? 'No items yet. Tap Add.' : 'No items to shop.'}</div>`;
+  } else {
+    visible.forEach(item => {
+      const wrap = document.createElement('div');
+      wrap.className = 'item-wrap';
+      wrap.innerHTML = `
+        <div class="item-bg left">Delete</div>
+        <div class="item-bg right">Edit</div>
+        <div class="item ${item.selected ? 'selected' : ''} ${item.collected ? 'collected' : ''}" data-id="${item.id}">
+          <span class="item-name">${escapeHtml(item.name)}</span>
+          <span class="item-aisle">${escapeHtml(item.aisle)}</span>
+        </div>
+      `;
+      const el = wrap.querySelector('.item');
+      attachSwipe(el, item.id);
+      list.appendChild(wrap);
+    });
+  }
+
+  if (mode === 1 && visible.length === 0 && items.some(i => i.selected)) {
+    setTimeout(() => {
+      mode = 0;
+      document.getElementById('modeSlider').value = 0;
+      updateSliderLabel(0);
+      items.forEach(i => { i.selected = false; i.collected = false; i.removed = false; });
+      save();
+      render();
+    }, 300);
+  }
+}
+
+function attachSwipe(el, id) {
+  let startX = 0, currentX = 0, swiping = false;
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+
+  el.addEventListener('touchstart', e => {
+    startX = e.touches[0].clientX;
+    currentX = startX;
+    swiping = true;
+    el.style.transition = 'none';
+  }, { passive: true });
+
+  el.addEventListener('touchmove', e => {
+    if (!swiping) return;
+    currentX = e.touches[0].clientX;
+    const dx = currentX - startX;
+    if (Math.abs(dx) > 8) {
+      e.preventDefault();
+      el.style.transform = `translateX(${Math.max(-120, Math.min(120, dx))}px)`;
+      const wrap = el.parentElement;
+      const leftBg = wrap.querySelector('.item-bg.left');
+      const rightBg = wrap.querySelector('.item-bg.right');
+      leftBg.style.opacity = dx < 0 ? Math.min(1, -dx / 70) : 0;
+      rightBg.style.opacity = dx > 0 ? Math.min(1, dx / 70) : 0;
+    }
+  }, { passive: false });
+
+  el.addEventListener('touchend', () => {
+    if (!swiping) return;
+    swiping = false;
+    const dx = currentX - startX;
+    el.style.transition = 'transform 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+    const wrap = el.parentElement;
+    wrap.querySelectorAll('.item-bg').forEach(bg => bg.style.opacity = 0);
+
+    if (dx < -70) {
+      el.style.transform = 'translateX(-120%)';
+      setTimeout(() => {
+        if (mode === 0) {
+          items = items.filter(i => i.id !== id);
+        } else {
+          // Reset to default unchecked state
+          item.selected = false;
+          item.collected = false;
+          item.removed = false;
+        }
+        save();
+        render();
+      }, 200);
+    } else if (dx > 70 && mode === 0) {
+      el.style.transform = 'translateX(0)';
+      editItem(id);
+    } else {
+      el.style.transform = 'translateX(0)';
+    }
+  });
+
+  el.addEventListener('click', () => {
+    if (Math.abs(currentX - startX) > 12) return;
+    if (mode === 0) toggleSelect(id);
+    else toggleCollected(id);
+  });
+}
+
+function toggleSelect(id) {
+  const item = items.find(i => i.id === id);
+  if (item) {
+    item.selected = !item.selected;
+    item.collected = false;
+    item.removed = false;
+    save();
+    render();
+  }
+}
+
+function toggleCollected(id) {
+  const item = items.find(i => i.id === id);
+  if (item) {
+    item.collected = !item.collected;
+    save();
+    render();
+  }
+}
+
+function editItem(id) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  editingId = id;
+  document.getElementById('editName').value = item.name;
+  document.getElementById('editAisle').value = item.aisle;
+  document.getElementById('editModal').classList.add('show');
+}
+
+function updateItem() {
+  const name = document.getElementById('editName').value.trim();
+  const aisle = document.getElementById('editAisle').value.trim();
+  if (!name) return alert('Name required');
+  const item = items.find(i => i.id === editingId);
+  if (item) { item.name = name; item.aisle = aisle; }
+  closeModal();
+  save();
+  sortItems();
+  render();
+}
+
+function openAdd() {
+  document.getElementById('nameInput').value = '';
+  document.getElementById('aisleInput').value = '';
+  document.getElementById('addModal').classList.add('show');
+  setTimeout(() => document.getElementById('nameInput').focus(), 100);
+}
+
+function saveItem() {
+  const name = document.getElementById('nameInput').value.trim();
+  const aisle = document.getElementById('aisleInput').value.trim();
+  if (!name) return alert('Name required');
+  items.push({ id: Date.now(), name, aisle, selected: false, collected: false, removed: false });
+  closeModal();
+  save();
+  sortItems();
+  render();
+}
+
+function closeModal() {
+  document.querySelectorAll('.modal').forEach(m => m.classList.remove('show'));
+  editingId = null;
+}
+
+function clearStore() {
+  items.forEach(i => { i.selected = false; i.collected = false; i.removed = false; });
+  save();
+  mode = 0;
+  document.getElementById('modeSlider').value = 0;
+  updateSliderLabel(0);
+  render();
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'&#39;'}[c]));
+}
+
+const slider = document.getElementById('modeSlider');
+slider.addEventListener('input', e => {
+  const val = parseInt(e.target.value);
+  const newMode = val >= 50 ? 1 : 0;
+  updateSliderLabel(val);
+  if (newMode !== mode) {
+    mode = newMode;
+    sortItems();
+    render();
+  }
+});
+slider.addEventListener('change', e => {
+  const val = parseInt(e.target.value);
+  const snap = val >= 50 ? 100 : 0;
+  slider.value = snap;
+  updateSliderLabel(snap);
+  mode = snap === 100 ? 1 : 0;
+  sortItems();
+  render();
+});
+
+document.getElementById('addBtn').onclick = openAdd;
+document.getElementById('clearStoreBtn').onclick = clearStore;
+
+updateSliderLabel(0);
+sortItems();
+render();
+</script>
+</body>
+</html>
